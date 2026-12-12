@@ -1,0 +1,17 @@
+condition,model,endpoint,model_trial_pairs,never_by_32,median_first_pass,first_80pct_count
+moved,frame,retained,1536,0.9921875,>32,>32
+moved,frame,visible,1536,0.018880208333333332,3,>32
+moved,hold,retained,1536,0.0026041666666666665,1,1
+moved,hold,visible,1536,0.018880208333333332,3,>32
+moved,frozen,retained,1536,1.0,>32,>32
+moved,frozen,visible,1536,1.0,>32,>32
+moved,gru,retained,1536,0.6725260416666666,>32,>32
+moved,gru,visible,1536,0.3548177083333333,20,>32
+static,frame,retained,1536,0.990234375,>32,>32
+static,frame,visible,1536,0.020182291666666668,3,>32
+static,hold,retained,1536,0.0006510416666666666,1,1
+static,hold,visible,1536,0.020182291666666668,3,>32
+static,frozen,retained,1536,0.0026041666666666665,1,1
+static,frozen,visible,1536,0.0026041666666666665,3,3
+static,gru,retained,1536,0.0026041666666666665,1,1
+static,gru,visible,1536,0.0,3,3

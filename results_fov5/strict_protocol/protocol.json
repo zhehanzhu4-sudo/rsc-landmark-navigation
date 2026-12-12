@@ -1,0 +1,19 @@
+{
+  "n_test": 512,
+  "seeds": [
+    7,
+    19,
+    43
+  ],
+  "max_cues": 32,
+  "blank_window": 8,
+  "visible_window": 3,
+  "tolerance": 0.15,
+  "group_threshold": 0.8,
+  "training_counts": {
+    "supervised": 105059,
+    "supervised_after_move": 2103,
+    "moved_tracks": 214,
+    "moved_then_seen_tracks": 116
+  }
+}

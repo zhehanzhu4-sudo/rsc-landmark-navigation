@@ -1,0 +1,18 @@
+{
+  "training": {
+    "version": 2,
+    "landmarks": 5,
+    "fov": 120.0,
+    "n_train": 1024,
+    "n_val": 384,
+    "frame_epochs": 18,
+    "memory_epochs": 25
+  },
+  "test_fov": 120.0,
+  "n_test": 512,
+  "seeds": [
+    7,
+    19,
+    43
+  ]
+}
