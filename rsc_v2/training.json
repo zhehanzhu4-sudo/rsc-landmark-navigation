@@ -1,0 +1,52 @@
+{
+  "seeds": [
+    7,
+    19,
+    43
+  ],
+  "n": 6000,
+  "epochs": 32,
+  "device": "cuda",
+  "torch": "2.4.1+cu121",
+  "training_seeds": [
+    4101,
+    4102,
+    4103
+  ],
+  "validation_seeds": [
+    4201,
+    4202
+  ],
+  "counts": {
+    "plain_02": {
+      "supervised": 192000,
+      "moved": 3840,
+      "visible_glitches": 4015
+    },
+    "plain_10": {
+      "supervised": 192000,
+      "moved": 19200,
+      "visible_glitches": 4015
+    },
+    "plain_25": {
+      "supervised": 192000,
+      "moved": 48000,
+      "visible_glitches": 4015
+    },
+    "plain_50": {
+      "supervised": 192000,
+      "moved": 96000,
+      "visible_glitches": 4015
+    },
+    "matched": {
+      "supervised": 192000,
+      "moved": 54037,
+      "visible_glitches": 3581
+    },
+    "adaptive": {
+      "supervised": 192000,
+      "moved": 54037,
+      "visible_glitches": 3581
+    }
+  }
+}

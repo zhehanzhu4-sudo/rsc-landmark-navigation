@@ -1,0 +1,77 @@
+{
+  "test_seeds": [
+    5101,
+    5102,
+    5103,
+    5104,
+    5105
+  ],
+  "probe_seed": 5205,
+  "random_lesion_seed": 5305,
+  "init_seeds": [
+    7,
+    19,
+    43
+  ],
+  "conflict_fov": 360,
+  "random_glitch_seed": 15103,
+  "scenes": 512,
+  "landmarks": 8,
+  "FOV": 120,
+  "threshold": 0.15,
+  "window": 8,
+  "paired_resamples": 4000,
+  "resampling_seed": 5801,
+  "training": {
+    "seeds": [
+      7,
+      19,
+      43
+    ],
+    "n": 6000,
+    "epochs": 32,
+    "device": "cuda",
+    "torch": "2.4.1+cu121",
+    "training_seeds": [
+      4101,
+      4102,
+      4103
+    ],
+    "validation_seeds": [
+      4201,
+      4202
+    ],
+    "counts": {
+      "plain_02": {
+        "supervised": 192000,
+        "moved": 3840,
+        "visible_glitches": 4015
+      },
+      "plain_10": {
+        "supervised": 192000,
+        "moved": 19200,
+        "visible_glitches": 4015
+      },
+      "plain_25": {
+        "supervised": 192000,
+        "moved": 48000,
+        "visible_glitches": 4015
+      },
+      "plain_50": {
+        "supervised": 192000,
+        "moved": 96000,
+        "visible_glitches": 4015
+      },
+      "matched": {
+        "supervised": 192000,
+        "moved": 54037,
+        "visible_glitches": 3581
+      },
+      "adaptive": {
+        "supervised": 192000,
+        "moved": 54037,
+        "visible_glitches": 3581
+      }
+    }
+  }
+}
