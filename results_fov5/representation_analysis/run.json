@@ -1,0 +1,22 @@
+{
+  "probe_scene_seed": 1403,
+  "test_scene_seed": 2403,
+  "n_probe_trials": 768,
+  "n_test_trials": 512,
+  "model_seeds": [
+    7,
+    19,
+    43
+  ],
+  "test_fov": 120.0,
+  "ridge_penalty": 0.01,
+  "probe_fit_frames": "currently visible frames from independent mixed trajectories",
+  "test_condition": "six visible frames followed by 26 hidden frames",
+  "mechanism_scene_seed": 3403,
+  "random_ablation_subspaces": 64,
+  "recurrent_random_subspaces": 16,
+  "causal_scope": [
+    "hidden-state intervention immediately before the trained readout",
+    "state intervention at the first hidden frame followed by recurrent replay"
+  ]
+}
