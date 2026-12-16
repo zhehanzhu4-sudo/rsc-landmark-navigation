@@ -62,10 +62,12 @@ python -c "import sys,numpy,matplotlib,torch; print(sys.version); print(numpy.__
 
 ### 2. 检查已有结果
 
+运行 `python verify_all.py` 可一次检查两套实验。成功时最后一行显示 `All 7 checks passed.`。若有报错，可按下面的顺序逐项检查。
+
 ```bash
 python environment.py
-python check_submission.py
 python verify_results.py
+python check_submission.py
 python verify_strict.py
 python verify_representation.py
 python verify_pose_ablation.py
@@ -74,7 +76,7 @@ python -B rsc_v2/verify.py
 
 第一条检查视野、几何变换、遮挡和配对场景。第二条用九个逐试次 NPZ 文件复算主实验均值与种子间标准差。这两项只需 NumPy。
 
-随附的 `python check_submission.py` 可进一步检查默认配置、权重文件结构、训练日志、总表与分表的一致性，并从逐试次数据复算 768 行分种子结果、256 行证据汇总和 16 行首次达标统计。该命令只读取已有文件。
+第三条 `python check_submission.py` 可进一步检查默认配置、权重文件结构、训练日志、总表与分表的一致性，并从逐试次数据复算 768 行分种子结果、256 行证据汇总和 16 行首次达标统计。该命令只读取已有文件。后四条分别检查严格协议、隐藏状态分析、位姿消融与八地标模型。
 
 ### 3. 重跑五地标实验与机制分析
 
