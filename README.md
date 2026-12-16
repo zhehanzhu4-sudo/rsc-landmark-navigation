@@ -1,52 +1,198 @@
-# 视角、遮挡与新证据对地标空间记忆的影响
+# 视角、遮挡与新证据如何影响地标记忆
 
-计算神经学课程作业。打开 `RSC_protocol_report.pdf` 查看三项实验的方法、结果与结论。压缩包包含三组训练好的权重、合成数据生成器、训练与评估代码、逐试次误差、图表、分地标结果和报告生成脚本。
+计算神经科学课程小组项目 · RSC Landmark Navigation
 
-## 从权重复现实验
+观察者转身后，怎样把同一个地标放回地图上的正确位置？看不见它时，记忆能保持多久？如果地标悄悄移动，旧记忆会帮助还是妨碍更新？
 
-在解压后的项目目录运行。实验可在 CPU 上完成。本次使用 Python 3.8.10、PyTorch 2.4.1、NumPy 1.24.3、Matplotlib 3.7.5。已安装依赖时可跳过第一行。
+我们在二维五地标环境中，以压后皮层（retrosplenial cortex，RSC）对视觉地标和空间参照系的整合为研究动机，用单帧神经网络和门控循环单元（GRU）分别测试定位、保持和更新。**朝向信息改善了定位，GRU 有助于在遮挡时保持位置，但在地标移位后，直接保留最近一次观测比 GRU 更准确。**
+
+[五页实验报告](RSC_protocol_report.pdf) · [主实验汇总](results_fov5/summary.csv) · [配对差值与区间](results_fov5/strict_protocol/paired_effects.csv)
+
+![原地旋转的定位与离散度、持续遮挡误差、移位后再遮挡误差](results_fov5/experiments.png)
+
+## 快速复现
+
+使用合成数据，无需下载外部数据集。以下命令从包含本文件和 `run_protocol.py` 的项目根目录运行。复现会改写 `results_fov5/` 内的实验输出。建议在独立解压副本或新克隆中操作，保留初始结果用于对照。
+
+### 1. 配置环境
+
+已验证的环境为 Linux x86-64、Python 3.11.18、NumPy 1.24.3、Matplotlib 3.7.5、PyTorch 2.4.1+cpu。使用 CPU 即可。建议单独建立 Python 3.11 环境。已安装其他 Python 版本时可保留原环境。
+
+Windows PowerShell
 
 ```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+Linux 或 macOS
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+```
+
+在 Linux x86-64 或 Windows x64 上使用 CPU 时，可先装 PyTorch 官方 CPU 版。macOS 可跳过这一步，直接用下一组命令安装依赖。
+
+```bash
+python -m pip install "torch==2.4.1" --index-url https://download.pytorch.org/whl/cpu
+```
+
+然后安装项目依赖，检查解释器和包版本。
+
+```bash
 python -m pip install -r requirements.txt
+python -m pip check
+python -c "import sys,numpy,matplotlib,torch; print(sys.version); print(numpy.__version__,matplotlib.__version__,torch.__version__)"
+```
+
+若 PowerShell 不允许激活虚拟环境，可把后续命令开头的 `python` 换成 `.\.venv\Scripts\python.exe`。若找不到 NumPy 1.24.3 的安装包，先用 `python --version` 确认当前环境为 Python 3.11，再检查包源。
+
+### 2. 检查已有结果
+
+```bash
+python environment.py
+python verify_results.py
+```
+
+第一条检查视野、几何变换、遮挡和配对场景。第二条用九个逐试次 NPZ 文件复算主实验均值与种子间标准差。这两项只需 NumPy。
+
+随附的 `python check_submission.py` 可进一步检查默认配置、权重文件结构、训练日志、总表与分表的一致性，并从逐试次数据复算 768 行分种子结果、256 行证据汇总和 16 行首次达标统计。该命令只读取已有文件。
+
+### 3. 用随附权重重跑所有实验
+
+```bash
 python run_protocol.py
 ```
 
-这个命令运行三个主实验、延长实验三的观察时程，并逐项校验结果。如果希望从头训练，可先运行 `python train.py` 重建三个初始化的权重；运行会覆盖当前目录内对应的权重。也可以在解压副本中训练。报告排版是单独一步，默认使用 Windows 等线字体。
+脚本依次调用 `evaluate.py`、`strict_protocol.py`、`verify_results.py`、`verify_strict.py`。任一步出错都会中止。完整运行需要 `results_fov5/seed_7/models.pt`、`results_fov5/seed_19/models.pt`、`results_fov5/seed_43/models.pt` 三份权重。运行结束应返回退出码 0，末尾出现以下四行。
 
-```powershell
-python -m pip install reportlab
-python protocol_report.py
+```text
+experiment1_rotation: verified 26 aggregate rows and 512 trials per seed.
+experiment2_occlusion: verified 824 aggregate rows and 512 trials per seed.
+experiment3_update: verified 620 aggregate rows and 512 trials per seed.
+Verified cue curves, held-out event counts, censoring, landmark groups and independent sequential replay.
 ```
 
-其他平台可用 `--font` 和 `--bold-font` 提供可嵌入的中文 TrueType 字体。交互演示运行 `python demo.py --interactive`，W/S 前后移动，A/D 侧移，左右方向键旋转，R 复位。单独评估可依次运行 `experiment1_rotation.py`、`experiment2_occlusion.py`、`experiment3_update.py`；`evaluate.py` 会额外汇总三者的结果。正式复现建议使用上方的一条命令。
+以上流程会重新生成三项实验、扩展结果及相关图表。它不会重新训练、生成静态演示或重排 PDF。严格协议使用固定目录、测试样本数和种子。请保持默认参数，避免将小样本或不同视野的结果混入正式输出。
 
-## 环境与训练
+### 4. 可选的从头训练
 
-二维环境包含五个可辨认身份的地标，视野默认为正前方左右各 60°。观察者先按身体坐标系位移，再旋转。环境由真实地标、当前位姿和遮挡表生成输入；模型接收身体坐标、可见标记、自身环境坐标和朝向。视野外或人为遮挡的地标输入为零且可见标记为零。每个地标共享视觉编码器和 GRU 参数，各自有独立的循环状态。模型获得的自身位姿无噪声，视觉坐标每轴的噪声标准差为 0.04。地标真实环境坐标用于监督和评分。
+在另一份项目副本内运行。第一条命令将覆盖随附权重和训练日志。
 
-训练/验证为 1,024/384 条独立场景，数据种子 101/202。单帧编码器训练 18 轮，GRU 训练 25 轮，选择验证误差最低的权重。三组初始化种子为 7、19、43。测试种子按实验依次为 303、304、305。各条件 512 条轨迹，组间复用同一批场景，并在同一批场景上重复评估三组权重。
+```bash
+python train.py
+python run_protocol.py
+```
 
-## 三项实验和结果入口
+在已验证环境中，从头训练和随附权重复现均通过完整校验。重训时浮点数可能有微小差异，尤其是误差刚好接近 0.15 的个别试次。比较结果时请同时查看连续误差和阈值达标率。
 
-所有输出在 `results_fov5/` 下。
+若只想快速验证训练接口，下面三条命令会另建小样本目录。该配置只含一个种子，种子间标准差为 NaN。请勿用它替换正式结果。
 
-| 实验 | 主要对照与指标 | 结果目录 |
-| --- | --- | --- |
-| 一：视角 | 原地转身与边走边转；含朝向/去朝向单帧网络和解析几何参照；定位误差、同一地标跨视角离散度 | experiment1_rotation |
-| 二：遮挡 | 连续可见、短遮挡 5 帧、长遮挡 10 帧、持续缺失 26 帧；无记忆、保持最近观察、GRU；每帧误差、重现恢复、隐藏状态漂移、独立线性探针 | experiment2_occlusion |
-| 三：更新 | 先观察 A，遮挡 4 帧，随后看到移位后的 B 或静止的 A；比较无记忆、最近观察、冻结 A 的 GRU、正常 GRU；更新前后及再遮挡期误差 | experiment3_update / strict_protocol |
+```bash
+python train.py --out smoke_results --seeds 7 --n-train 16 --n-val 8 --frame-epochs 1 --memory-epochs 1
+python evaluate.py --out smoke_results --seeds 7 --n-test 16
+python verify_results.py --out smoke_results
+```
 
-各主实验目录中的 `summary.csv` 为种子均值与种子间标准差，`by_seed.csv` 为分种子结果，`trials_*.npz` 保存长度为 512 的逐场景数组。`summary.csv` 中 `index` 的含义随指标而变：`trial_curve` 使用从 1 开始的整条轨迹帧号，`occlusion/error` 与 `recovery/error` 分别使用遮挡帧号和重现帧号。隐藏状态相对第 6 帧的距离记录为 `hidden_l2_from_frame6`。
+## 模型和神经科学问题
 
-## 逐地标和逐观察次数的数据
+RSC 的动物研究提示，视觉地标能为定位提供参照，身体与环境参照系的信息也能在该脑区联合表征。我们把这一问题简化为从相对自身的观测估计地标的环境坐标。模拟直接给出自身位姿和地标身份，没有拟合真实神经记录，也没有学习自主寻路策略。
 
-`results_fov5/strict_protocol/` 保存以下材料。
+| 环节 | 计算实现 | 用于检验 |
+|---|---|---|
+| 观测 | 五地标、水平视野 ±60°。每轴高斯噪声标准差 0.04。不可见时身体坐标和可见标记清零 | 同一地标在不同视角和遮挡条件下的观测变化 |
+| 单帧编码 | 输入为身体坐标、朝向余弦与正弦、可见标记、自身环境坐标。MLP 结构 7→64→64→2，两个隐藏层用 Tanh | 朝向能否帮助把身体坐标转换为环境坐标 |
+| 朝向消融 | 将两个朝向输入置零，保留其余输入和网络结构，独立训练 | 对照朝向线索的贡献 |
+| 循环记忆 | GRU 输入为可见时的单帧预测及可见标记，共 3 维。遮挡时输入全零。每个地标单独保存 48 维隐藏状态，共享权重，线性输出二维坐标 | 历史信息如何支持保持与更新 |
+| 对照和探针 | 解析几何、最后可见坐标 hold、固定第 6 帧 GRU 输出 frozen、在另一批 768 条轨迹上拟合的线性探针 | 区分位置保持、证据更新和隐藏状态可解码性 |
 
-- `by_landmark.csv` 分实验、条件、模型、初始化和地标 1–5 汇总预测对真值的欧氏距离。实验一纳入每个地标的所有可见帧。实验二、三按每条轨迹随机指定的干预目标分组，因此五组样本数之和为 512。实验二取各自遮挡全段，正常条件取第 7–16 帧；实验三取五次新观察后的八帧空白期。
-- `by_view_angle.csv` 给出原地旋转时四个相对方位角区间内的误差和观测数量。
-- `example_predictions.npz` 每种条件保存第一个模型种子的 5 条示例轨迹（五种干预目标各一条）。`<条件>_world` 和 `<条件>_<模型>` 的形状为 [5 条轨迹, 32 帧, 5 个地标, 2 个坐标]。另附可见性、目标身份（1–5）与原始轨迹索引（0 起）。可用 `numpy.load(..., allow_pickle=False)` 对照逐帧预测与真值。
-- `cue_summary.csv` 及 `cue_by_seed.csv` 比较连续 1–32 次观察。每个 k 复制当时的记忆，随后给予 8 帧空白输入；可见历史、观察者运动、视觉噪声与模型权重在各分支之间保持配对。`cue_{moved,static}_*.npz` 保存逐试次误差和达标记录，原始 `target_id` 在这些数组中从 0 开始编号。
-- `pass_rate` 为之后 8 个空白帧误差均小于 0.15 的比例。`visible_pass_rate` 为到第 k 次观察为止，最近 3 次可见误差均小于 0.15 的比例；前两次因观测不足记为 0。`time_to_stability.csv` 分别提供首次达标次数中位数、到第 32 次从未达标的比例，以及群体达标率首次达到 80% 的观察次数。未观察到的次数记为 >32，保留全部试次。首次达标之后仍可能再次未达标。
-- `paired_effects.csv` 给出同场景模型差值与 95% 百分位区间。先对同条轨迹的三个权重取平均，再配对重抽 512 条轨迹，共 4,000 次。`protocol.json` 记录判据与训练样本计数。
+解析基准将身体坐标按观察者朝向旋转后加上自身环境位置。真实地标坐标用于生成场景、监督和评分。训练阶段以可监督位置上的坐标均方误差选择模型，测试阶段固定全部权重，仅更新循环状态。
 
-实验三的扩展最长 50 帧，训练轨迹为 32 帧。程序核验前五种证据长度与原始逐轨迹结果一致，另用完整序列重放核验 8、16、32 次观察后的误差。结果由原有权重产生，未针对测试达标率重新训练或调整阈值。
+## 实验设计与结果
+
+默认训练和验证集分别有 1,024 和 384 条 32 帧轨迹，数据种子 101、202。每个初始化下，两个单帧模型各训练 18 轮，GRU 训练 25 轮，使用 Adam 和最低验证误差的权重。三个实验的测试种子依次为 303、304、305。每条件 512 条轨迹，初始化种子 7、19、43 共享同一批场景。
+
+下表给出随项目保存的结果。位置误差为预测与真值间的欧氏距离，单位为模拟环境坐标。越小表示定位越准确。
+
+### 实验一 · 有朝向信息时，位置更准吗？
+
+| 模型 | 原地旋转误差 | 原地离散度 | 边走边转误差 | 移动离散度 |
+|---|---:|---:|---:|---:|
+| 含朝向 MLP | 0.089 | 0.063 | 0.157 | 0.110 |
+| 去朝向 MLP | 1.325 | 0.052 | 1.187 | 0.243 |
+| 解析变换 | 0.050 | 0.048 | 0.050 | 0.048 |
+
+含朝向模型定位更准，原地旋转的跨视角离散度却略高。离散度衡量预测点偏离自身均值的程度，即使始终预测在错误位置，也能得到低离散度。[实验图](results_fov5/experiment1_rotation/rotation.png)
+
+### 实验二 · 看不见地标时，还能保持多久？
+
+前 6 帧观察静止地标，随后持续可见或遮挡 5、10、26 帧。
+
+| 时点 | 单帧 | 最近观察 | GRU | 独立线性探针 |
+|---|---:|---:|---:|---:|
+| 长遮挡第 10 帧 | 1.074 | 0.090 | 0.056 | 0.037 |
+| 持续缺失第 26 帧 | 0.820 | 0.090 | 0.086 | 0.049 |
+
+GRU 在长遮挡第 10 帧比最近观察误差低 0.034，至持续缺失第 26 帧，两者表现接近。线性探针显示隐藏状态仍携带可读出的位置线索。[遮挡图](results_fov5/experiment2_occlusion/occlusion.png) · [探针图](results_fov5/probe.png)
+
+### 实验三 · 新位置能否取代旧记忆？
+
+先观察旧位置 A 六帧，遮挡四帧。移位组在遮挡期移到 B，静止组保持 A。第 11 帧起提供连续的新观测，随后再次遮挡八帧。下表为移位组获得五次新观测后的结果。
+
+| 模型 | 再遮挡八帧平均误差 | 保持达标率 |
+|---|---:|---:|
+| 单帧 | 0.988 | 0.00% |
+| 最近观察 | 0.107 | 79.23% |
+| 冻结 A 的读出值 | 0.864 | 0.00% |
+| 可更新 GRU | 0.357 | 2.47% |
+
+GRU 能修正旧估计，但不及直接保存最近的可见坐标。同样五次观察后，静止组 GRU 保持达标率为 93.75%。移位组即使获得 32 次观察，GRU 可见达标率为 55.79%，保持达标率为 27.34%，仍低于预设的 80% 群体门槛。
+
+![扩展 1–32 次观察后的定位误差和保持达标率](results_fov5/strict_protocol/cue_sweep.png)
+
+- **可见达标**要求最近三次可见误差都小于 0.15，前两次因证据不足记为未达标。
+- **保持达标**要求随后的八个空白帧误差都小于 0.15。首次达标后可能再次失效。表中 `>32` 表示在观察范围内未达到相关标准。
+- **解释限制**包括最长 50 帧的外推，以及训练中移位后重新见到目标的轨迹通道仅 116 条。要判定训练分布是否导致更新困难，还需要单独操纵移位比例。
+
+### 如何读统计表
+
+主实验先在每种初始化内对轨迹取均值，再对三个种子等权平均。标准差按三个种子均值计算。配对区间先把相同轨迹的三个模型差值取平均，再以种子 728 重抽 512 条轨迹 4,000 次，取 2.5% 和 97.5% 分位数。区间反映场景抽样差异。三个初始化与 512 个场景形成的 1,536 个组合共享场景，不能当成 1,536 个独立样本。
+
+## 文件索引
+
+| 文件或目录 | 作用 |
+|---|---|
+| `environment.py`、`train.py` | 生成场景、校验几何、定义及训练网络 |
+| `experiment_tools.py`、`overview.py` | 权重加载、推理、统计及综合图 |
+| `experiment1_rotation.py`、`experiment2_occlusion.py`、`experiment3_update.py` | 三项独立实验入口 |
+| `evaluate.py`、`strict_protocol.py` | 主实验汇总、扩展扫描、分组分析、配对比较 |
+| `verify_results.py`、`verify_strict.py` | 核对逐试次统计、达标判据、分组和序列重放 |
+| `run_protocol.py` | 从三组权重完整复现的推荐入口 |
+| `demo.py`、`protocol_report.py`、`build_report.py` | 演示、五页正式报告生成、另一版排版脚本 |
+| `results_fov5/seed_*/` | 权重 models.pt 和训练日志 training.csv |
+| `results_fov5/experiment*/` | 每个实验的配置 run.json、分种子表、汇总表、逐试次 NPZ 和图 |
+| `results_fov5/strict_protocol/` | 证据扫描、首次达标、配对差值、分地标、分视角、示例预测与协议配置 |
+
+主实验的 `trial_curve` 使用从 1 开始的绝对帧号，遮挡和重现曲线各自从 1 计数，非时序指标多用 0。示例预测中的地标 ID 为 1–5，原始 cue 数组中为 0–4。
+
+## 演示和报告
+
+```bash
+python demo.py --out demo_check
+python demo.py --interactive
+```
+
+静态模式生成示意图和逐帧 CSV。交互模式需要本地图形界面，W/S 前后移动，A/D 侧移，左右方向键旋转，R 复位，Esc 关闭。
+
+五页 PDF 可直接查看。重新生成时需要 ReportLab 和支持中文的 TrueType 字体。下例的两个文件名应替换成本机字体路径。若报告采用了不同实验配置，请同时复核脚本中的固定条件与结论。
+
+```bash
+python -m pip install reportlab
+python protocol_report.py --font "regular.ttf" --bold-font "bold.ttf" --pdf rebuilt_report.pdf
+```
+
+## 参考文献
+
+1. Fischer LF, Mojica Soto-Albors R, Buck F, Harnett MT. Representation of visual landmarks in retrosplenial cortex. *eLife*. 2020;9:e51458. [DOI](https://doi.org/10.7554/eLife.51458)
+2. Alexander AS, Nitz DA. Retrosplenial cortex maps the conjunction of internal and external spaces. *Nature Neuroscience*. 2015;18:1143–1151. [DOI](https://doi.org/10.1038/nn.4058)
