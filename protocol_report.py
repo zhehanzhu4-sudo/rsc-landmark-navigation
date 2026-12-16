@@ -37,7 +37,7 @@ class Report:
 
     def begin(self,section,title,subtitle):
         self.page+=1
-        self.text("计算神经学课程实验     /     压后皮层与视觉导航",31,9,14,"#126B62",True)
+        self.text("计算神经科学课程实验     /     压后皮层与视觉导航",31,9,14,"#126B62",True)
         self.text(section,31,9,14,"#496775",False,self.w-117,79)
         self.c.setStrokeColor(HexColor("#B7CFCB"))
         self.c.line(self.x,self.h-53,self.w-self.x,self.h-53)
@@ -140,18 +140,18 @@ def main():
     rep.heading("研究问题与神经科学背景",165)
     rep.text("小鼠压后皮层（RSC）中的地标表征与视觉、运动和空间信息的整合有关 [1]。啮齿动物记录也提示 RSC 编码身体与环境参照系的组合 [2]。本项目用可控的坐标估计任务检验三种计算功能：转身时定位、看不见时保持、地标移位后更新。",195)
     rep.heading("观察者、地标和网络分别知道什么",273)
-    rep.text("每条轨迹生成五个身份已知的地标。观察者可原地转身，也可前后、侧向移动。地标相对头向处于左右各 60° 内且未被遮挡时，才输出带高斯噪声的身体坐标（每轴标准差 0.04）。不可见时，身体坐标和可见标记均为零。环境向编码器直接提供自身位置以及朝向的正弦和余弦。",302)
+    rep.text("每条轨迹含五个身份已知的地标。观察者可原地转身，也可前后、侧向移动。地标相对头向处于左右各 60° 内且未被遮挡时，才输出带高斯噪声的身体坐标（每轴标准差 0.04）。不可见时，身体坐标和可见标记均为零。环境向编码器直接提供自身位置以及朝向的正弦和余弦。",302)
     rep.text("单帧网络用两个 64 单元隐藏层预测地标的环境坐标。去朝向对照保留同样的网络尺寸和自身位置输入。GRU 接收可见标记和可见时的单帧坐标估计，隐藏层为 48 维；五个地标共享权重，各有独立记忆。目标真值只参与训练监督与测试评分。",381)
     rep.heading("如何避免把同一条轨迹算作多次独立实验",460)
-    rep.text("权重取自原项目。训练、验证分别使用 1,024、384 条模拟轨迹，由验证误差选择权重。三个初始化（7、19、43）在同一批配对测试场景上评估。实验一、二、三的数据种子分别为 303、304、305。测试时冻结所有权重，试次内仅更新隐藏状态。",489)
+    rep.text("本次评估使用随项目提供的权重。训练、验证分别使用 1,024、384 条模拟轨迹，由验证误差选择权重。三个初始化（7、19、43）在同一批配对测试场景上评估。实验一、二、三的数据种子分别为 303、304、305。测试时冻结所有权重，试次内仅更新隐藏状态。",489)
     rep.text("全文的定位误差是预测与真实二维坐标间的欧氏距离。先在每个模型种子内对轨迹取均值，再对三个种子等权平均。差值区间先平均同一轨迹的三个种子，再配对重抽 512 条轨迹 4,000 次；区间反映测试场景抽样差异。",558)
     rep.heading("研究依据",644)
-    rep.text("[1] Fischer LF, Soto-Albors RM, Buck F, Harnett MT. Representation of visual landmarks in retrosplenial cortex. eLife, 2020, 9, e51458. DOI 10.7554/eLife.51458.",673,9.4,15)
+    rep.text("[1] Fischer LF, Mojica Soto-Albors R, Buck F, Harnett MT. Representation of visual landmarks in retrosplenial cortex. eLife, 2020, 9, e51458. DOI 10.7554/eLife.51458.",673,9.4,15)
     rep.text("[2] Alexander AS, Nitz DA. Retrosplenial cortex maps the conjunction of internal and external spaces. Nature Neuroscience, 2015, 18, 1143–1151. DOI 10.1038/nn.4058.",713,9.4,15)
     rep.end()
 
     rep.begin("实验一","转身后能否把地标放回同一处","同一场景中保持地标不动。原地旋转是主条件，边走边转用于检验移动时的表现。")
-    rep.text("观察者沿顺时针或逆时针方向依次取 32 个等距朝向，覆盖一圈。只有进入视野的地标参与单帧定位评分。跨视角离散度按同一轨迹、同一地标计算：先求各可见视角下预测坐标的均值，再求各预测点到该均值的平均距离。",159)
+    rep.text("观察者沿顺时针或逆时针方向依次取 32 个等距朝向，覆盖一圈。仅对可见地标计算单帧定位误差。跨视角离散度按同一轨迹、同一地标计算：先求各可见视角下预测坐标的均值，再求各预测点到该均值的平均距离。",159)
     rep.heading("定位到真值的误差与跨视角离散度",232)
     labs=[("frame","含朝向 MLP"),("no_heading","去朝向 MLP"),("geometry","解析坐标变换")]
     rep.table(264,["模型","原地｜误差","原地｜离散度","移动｜误差","移动｜离散度"],
@@ -163,10 +163,10 @@ def main():
     ranges=sorted({float(r["left_deg"]) for r in bearings})
     def angle(key,left):
         return "%.3f"%mean(float(r["error"]) for r in bearings if r["model"]==key and float(r["left_deg"])==left)
-    rep.table(468,["原地旋转","−60° 至 −30°","−30° 至 0°","0° 至 30°","30° 至 60°"],
+    rep.table(468,["原地旋转","-60° 至 -30°","-30° 至 0°","0° 至 30°","30° 至 60°"],
               [[l]+[angle(k,left) for left in ranges] for k,l in labs[:2]],widths=[106,104,102,100,101])
     rep.heading("如何理解这两个指标",574)
-    rep.text("原地旋转时，加入朝向的定位误差差值为 "+ci("E1 rot: heading minus no heading")+"。但跨视角离散度差值为 "+ci("E1 rot: heading minus no heading (spread)")+"。一个模型即使总把地标估计在同一个错误的位置，也能有很小的离散度。",605)
+    rep.text("原地旋转时，含朝向减去无朝向的定位误差为 "+ci("E1 rot: heading minus no heading")+"。离散度差值为 "+ci("E1 rot: heading minus no heading (spread)")+"。一个模型即使总把地标估计在同一个错误的位置，也能有很小的离散度。",605)
     rep.text("因此，第一项预期在定位准确性上得到支持。原地转身条件没有观察到离散度降低；边走边转时，含朝向模型的误差和离散度均较小。",690)
     rep.end()
 
@@ -191,7 +191,7 @@ def main():
     rep.text("第 1–6 帧观察 A，第 7–10 帧遮挡。移位条件下目标在遮挡中改变位置，第 11 帧开始连续看到 B。分别在第 k 次新观察后遮挡 8 帧。相同 k 的模型获得相同证据；不同 k 的轨迹共享同一段观察历史。对照组保持目标不动。",158)
     rep.heading("五次新观察前后的误差",226)
     keylabs=[("frame","无记忆"),("hold","保存最近观察"),("frozen","冻结 A 的 GRU"),("gru","可更新 GRU")]
-    rep.table(256,["模型","看完 A｜对 A","未见 B｜对 B","第 5 眼｜对 B","再遮挡｜均值"],
+    rep.table(256,["模型","看完 A｜对 A","未见 B｜对 B","第 5 次｜对 B","再遮挡｜均值"],
               [[l]+[cue("moved",k,5,v) for v in ("old_A","pre_evidence","visible","blank_mean")] for k,l in keylabs],
               widths=[122,98,100,97,96],rowh=25)
     rep.text("冻结对照直接保留 GRU 看完 A 时的输出。与它相比，可更新 GRU 的再遮挡误差差值为 "+ci("E3 5 cues: GRU minus frozen")+"。与保存最近一次观察相比，GRU 误差差值为 "+ci("E3 5 cues: GRU minus hold")+"。",398)
@@ -204,10 +204,10 @@ def main():
     rep.text("第 11–15 帧为新证据期，第 16–23 帧为再遮挡期。五次新观察使 GRU 对 B 的误差降至 "+cue("moved","gru",5,"visible")+"；撤去视觉后，第 8 个空白帧的误差回升至 "+cue("moved","gru",5,"blank_last")+"。这说明模型已部分修正旧估计，保留新位置仍然困难。",682)
     rep.end()
 
-    rep.begin("实验三 / 综合","需要看多少次才能稳定","保留原有达标标准；另评估地标持续可见时的稳定性，两者独立计数。")
-    rep.text("可见稳定：连续 3 次可见估计的误差均 < 0.15。保持稳定：从第 k 次观察开始撤去视觉，随后 8 帧误差均 < 0.15。逐次计算在该 k 达标的比例；另计算每个模型–轨迹组合首次达标的次数。超过 32 次仍未达标者保留为右删失。",154)
+    rep.begin("实验三 / 综合","需要看多少次才能稳定","分别评估地标可见时的定位稳定性及再次遮挡后的位置保持能力。")
+    rep.text("可见稳定：连续 3 次可见估计的误差均 < 0.15。保持稳定：从第 k 次观察开始撤去视觉，随后 8 帧误差均 < 0.15。逐次计算在该 k 达标的比例；另计算每个模型–轨迹组合首次达标的次数。截至第 32 次仍未达标的组合按右删失处理。",154)
     rep.heading("移位条件下，可更新 GRU 的稳定性",225)
-    rep.table(254,["观察 B 的次数","可见误差","可见稳定率","再遮挡均差","保持稳定率"],
+    rep.table(254,["观察 B 的次数","可见误差","可见稳定率","再遮挡均误差","保持稳定率"],
               [[str(k),cue("moved","gru",k,"visible"),cue("moved","gru",k,"visible_pass_rate",True),
                 cue("moved","gru",k,"blank_mean"),cue("moved","gru",k,"pass_rate",True)] for k in (5,10,16,32)],
               widths=[107,93,104,104,105],rowh=23)
@@ -215,7 +215,7 @@ def main():
     r=times["moved","gru","retained"]
     rep.text("可见稳定的首次达标中位数为 "+v["median_first_pass"]+" 次；保持稳定的中位数在 32 次内未达到，%.2f%% 的模型–轨迹组合在 1–32 次的任何一次都未达标。两个指标均未达到同一次观察有 80%% 通过的群体门槛。" % (100*float(r["never_by_32"])),390)
     rep.text("五次观察后，位置不变对照的 GRU 保持稳定率为 "+cue("static","gru",5,"pass_rate",True)+"，移位后为 "+cue("moved","gru",5,"pass_rate",True)+"。保存最近观察在移位后只看一次的保持稳定率为 "+cue("moved","hold",1,"pass_rate",True)+"，说明仅凭当前输入已有较准确的新位置线索。",453)
-    rep.heading("为何容易记住旧位置，却难以保持新位置",525)
+    rep.heading("训练中有多少次机会学习位置更新",525)
     ct=protocol["training_counts"]
     rep.text("训练集中，移位后重新见到目标的轨迹通道只有 %d 条。移位后可监督的地标帧为 %s / %s（%.2f%%）。这一分布与模型偏向保留旧位置的表现相符。若要证明训练分布是原因，需要单独操纵移位训练比例。较长证据序列的总长度达到 50 帧，超过原训练长度 32 帧，属于外推。" % (ct["moved_then_seen_tracks"],format(ct["supervised_after_move"],","),format(ct["supervised"],","),100*ct["supervised_after_move"]/ct["supervised"]),555)
     rep.heading("对三项研究预期的回答",658)
