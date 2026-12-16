@@ -1,0 +1,10 @@
+seed,condition,mean_error
+7,normal,0.06682713329792023
+7,position_subspace_removed,1.3667346239089966
+7,random_subspace_removed,0.12655794172600077
+19,normal,0.06173080950975418
+19,position_subspace_removed,1.3667153120040894
+19,random_subspace_removed,0.11627505154969073
+43,normal,0.06238466501235962
+43,position_subspace_removed,1.3657898902893066
+43,random_subspace_removed,0.1231295736752229

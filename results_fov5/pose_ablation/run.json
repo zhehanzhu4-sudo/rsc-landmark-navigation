@@ -1,0 +1,22 @@
+{
+  "training": {
+    "version": 1,
+    "n_train": 1024,
+    "n_val": 384,
+    "epochs": 25,
+    "fov": 120.0
+  },
+  "test_trials": 512,
+  "test_seed_start": 4303,
+  "seeds": [
+    7,
+    19,
+    43
+  ],
+  "inputs": [
+    "body landmark coordinates",
+    "visibility",
+    "self-motion actions"
+  ],
+  "anchor": "initial heading only at frame 1; initial position fixed at origin"
+}

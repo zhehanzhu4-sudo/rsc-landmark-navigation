@@ -6,9 +6,21 @@
 
 我们在二维五地标环境中，以压后皮层（retrosplenial cortex，RSC）对视觉地标和空间参照系的整合为研究动机，用单帧神经网络和门控循环单元（GRU）分别测试定位、保持和更新。**朝向信息改善了定位，GRU 有助于在遮挡时保持位置，但在地标移位后，直接保留最近一次观测比 GRU 更准确。**
 
-[五页实验报告](RSC_protocol_report.pdf) · [主实验汇总](results_fov5/summary.csv) · [配对差值与区间](results_fov5/strict_protocol/paired_effects.csv)
+[实验报告](RSC_protocol_report.pdf) · [主实验汇总](results_fov5/summary.csv) · [配对差值与区间](results_fov5/strict_protocol/paired_effects.csv)
 
 ![原地旋转的定位与离散度、持续遮挡误差、移位后再遮挡误差](results_fov5/experiments.png)
+
+## 从行为表现到记忆机制
+
+五地标实验中，GRU 能在遮挡时保持位置，却可能在地标移动后沿用旧位置。为解释这一现象，我们进一步检查隐藏状态，并在八地标环境中区分两种情况：一次观测出错，或地标真的移动了。
+
+| 研究层次 | 检验方法 | 结果入口 |
+| --- | --- | --- |
+| 五地标行为 | 在同一批场景比较含朝向与去朝向的 MLP、GRU 和保存最近观测的基线 | [三个主实验](results_fov5/experiments.png) |
+| 五地标机制 | 解码隐藏状态，干预循环记忆，移除位姿输入，区分能读出什么与哪些信息影响预测 | [机制说明](新增内容说明.md) · [表征](results_fov5/representation_analysis/) · [位姿消融](results_fov5/pose_ablation/) |
+| 八地标扩展 | 用运动 GRU 估计位姿，分别学习地标作为参照的可靠性和位置更新门 | [五项实验与结果](rsc_v2/README.md) |
+
+八地标模型在最后一次观测出错时比最近五次均值更稳健（误差 0.0355 和 0.1696）。但如果同样的观测来自真实移位，模型仍偏向旧位置（误差 0.8055）。仅凭这段观测无法区分两种情况。两套任务的输入和测试条件不同，误差只在各自协议内比较。模型检验的是空间记忆的计算假设，不能据此推断真实 RSC 神经元采用了相同机制。
 
 ## 快速复现
 
@@ -52,20 +64,25 @@ python -c "import sys,numpy,matplotlib,torch; print(sys.version); print(numpy.__
 
 ```bash
 python environment.py
+python check_submission.py
 python verify_results.py
+python verify_strict.py
+python verify_representation.py
+python verify_pose_ablation.py
+python -B rsc_v2/verify.py
 ```
 
 第一条检查视野、几何变换、遮挡和配对场景。第二条用九个逐试次 NPZ 文件复算主实验均值与种子间标准差。这两项只需 NumPy。
 
 随附的 `python check_submission.py` 可进一步检查默认配置、权重文件结构、训练日志、总表与分表的一致性，并从逐试次数据复算 768 行分种子结果、256 行证据汇总和 16 行首次达标统计。该命令只读取已有文件。
 
-### 3. 用随附权重重跑所有实验
+### 3. 重跑五地标实验与机制分析
 
 ```bash
 python run_protocol.py
 ```
 
-脚本依次调用 `evaluate.py`、`strict_protocol.py`、`verify_results.py`、`verify_strict.py`。任一步出错都会中止。完整运行需要 `results_fov5/seed_7/models.pt`、`results_fov5/seed_19/models.pt`、`results_fov5/seed_43/models.pt` 三份权重。运行结束应返回退出码 0，末尾出现以下四行。
+脚本先运行三项行为实验和严格协议，再运行 `representation_analysis.py` 和 `pose_ablation.py`，最后运行四个校验脚本。保留 `results_fov5/seed_*/models.pt` 和 `results_fov5/pose_ablation/models_*.pt` 中种子 7、19、43 的权重。任一步失败都会中止。成功时输出包含以下内容。
 
 ```text
 experiment1_rotation: verified 26 aggregate rows and 512 trials per seed.
@@ -76,7 +93,19 @@ Verified cue curves, held-out event counts, censoring, landmark groups and indep
 
 以上流程会重新生成三项实验、扩展结果及相关图表。它不会重新训练、生成静态演示或重排 PDF。严格协议使用固定目录、测试样本数和种子。请保持默认参数，避免将小样本或不同视野的结果混入正式输出。
 
-### 4. 可选的从头训练
+### 4. 重跑八地标扩展
+
+在根目录运行，保留五地标权重作为对照。完整评估和快速测试分别写入新目录，重复运行时请更换输出路径。
+
+```bash
+python -B rsc_v2/run.py --quick --out rsc_v2/replay/quick
+python -B rsc_v2/run.py --out rsc_v2/replay/full
+python -B rsc_v2/verify.py --out rsc_v2/replay/full
+```
+
+### 5. 可选的从头训练
+
+下方训练五地标主模型。需要重新训练位姿消融模型时，在运行 `run_protocol.py` 前另执行 `python pose_ablation.py --train`。八地标训练见[扩展说明](rsc_v2/README.md)。
 
 在另一份项目副本内运行。第一条命令将覆盖随附权重和训练日志。
 
@@ -169,7 +198,7 @@ GRU 能修正旧估计，但不及直接保存最近的可见坐标。同样五�
 | `evaluate.py`、`strict_protocol.py` | 主实验汇总、扩展扫描、分组分析、配对比较 |
 | `verify_results.py`、`verify_strict.py` | 核对逐试次统计、达标判据、分组和序列重放 |
 | `run_protocol.py` | 从三组权重完整复现的推荐入口 |
-| `demo.py`、`protocol_report.py`、`build_report.py` | 演示、五页正式报告生成、另一版排版脚本 |
+| `demo.py`、`protocol_report.py`、`build_report.py` | 演示、正式报告生成、另一版排版脚本 |
 | `results_fov5/seed_*/` | 权重 models.pt 和训练日志 training.csv |
 | `results_fov5/experiment*/` | 每个实验的配置 run.json、分种子表、汇总表、逐试次 NPZ 和图 |
 | `results_fov5/strict_protocol/` | 证据扫描、首次达标、配对差值、分地标、分视角、示例预测与协议配置 |
@@ -185,7 +214,7 @@ python demo.py --interactive
 
 静态模式生成示意图和逐帧 CSV。交互模式需要本地图形界面，W/S 前后移动，A/D 侧移，左右方向键旋转，R 复位，Esc 关闭。
 
-五页 PDF 可直接查看。重新生成时需要 ReportLab 和支持中文的 TrueType 字体。下例的两个文件名应替换成本机字体路径。若报告采用了不同实验配置，请同时复核脚本中的固定条件与结论。
+ PDF 可直接查看。重新生成时需要 ReportLab 和支持中文的 TrueType 字体。下例的两个文件名应替换成本机字体路径。若报告采用了不同实验配置，请同时复核脚本中的固定条件与结论。
 
 ```bash
 python -m pip install reportlab

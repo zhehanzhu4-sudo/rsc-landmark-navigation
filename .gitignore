@@ -6,3 +6,6 @@ smoke_results/
 *.log
 .env
 .DS_Store
+
+rsc_v2/replay/
+rsc_v2/retrained/

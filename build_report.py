@@ -67,7 +67,7 @@ def main():
         if y < 46:
             raise ValueError("Page {} is too long: {}".format(npage,y))
         c.setStrokeColor(color("#CFDCDD"));c.line(x0,38,w-x0,38)
-        txt("计算神经学课程项目  ·  三项模拟实验",32,8.8,False,muted)
+        txt("压后皮层视觉导航  ·  三项模拟实验",32,8.8,False,muted)
         c.setFont("Body",8.8);c.setFillColor(color(muted));c.drawRightString(w-x0,20,f"{npage} / 4")
         c.showPage()
     def table(rows,widths,y,size=10):

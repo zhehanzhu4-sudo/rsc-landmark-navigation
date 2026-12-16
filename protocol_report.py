@@ -1,10 +1,20 @@
 """Generate the Chinese course report from verified experiment CSV files (ReportLab)."""
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 from statistics import mean
 from xml.sax.saxutils import escape
+
+# 兼容旧版 Python hashlib 与新版 ReportLab 的 usedforsecurity 参数。
+_original_md5 = hashlib.md5
+try:
+    _original_md5(b"", usedforsecurity=False)
+except TypeError:
+    def _compatible_md5(data=b"", **kwargs):
+        return _original_md5(data)
+    hashlib.md5 = _compatible_md5
 
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
@@ -12,6 +22,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
+from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Paragraph
 
 
@@ -21,11 +32,11 @@ def records(path):
 
 
 class Report:
-    def __init__(self,path):
+    def __init__(self,path,total_pages=9):
         self.c = canvas.Canvas(str(path),pagesize=A4)
         self.w,self.h = A4
         self.c.setTitle("视角、遮挡与新证据对地标空间记忆的影响")
-        self.x,self.width,self.page = 41,self.w-82,0
+        self.x,self.width,self.page,self.total_pages = 41,self.w-82,0,total_pages
 
     def text(self,text,top,size=10.8,lead=17,ink="#223946",bold=False,left=None,width=None):
         style = ParagraphStyle("body",fontName="CJKbold" if bold else "CJK",fontSize=size,
@@ -37,7 +48,7 @@ class Report:
 
     def begin(self,section,title,subtitle):
         self.page+=1
-        self.text("计算神经科学课程实验     /     压后皮层与视觉导航",31,9,14,"#126B62",True)
+        self.text("压后皮层与视觉导航     /     地标空间记忆模拟",31,9,14,"#126B62",True)
         self.text(section,31,9,14,"#496775",False,self.w-117,79)
         self.c.setStrokeColor(HexColor("#B7CFCB"))
         self.c.line(self.x,self.h-53,self.w-self.x,self.h-53)
@@ -100,6 +111,48 @@ class Report:
             c.drawString(lx+17,self.h-top-10,label)
             lx+=pdfmetrics.stringWidth(label,"CJK",8.5)+31
 
+    def bars(self,top,height,groups,series,yticks,ylabel):
+        c=self.c
+        x0,x1=self.x+44,self.w-self.x-7
+        y0=self.h-top-height+30
+        y1=self.h-top-23
+        def yy(value):
+            return y0+(value-min(yticks))*(y1-y0)/(max(yticks)-min(yticks))
+        c.setFont("CJK",8.5)
+        c.setFillColor(HexColor("#45616A"))
+        c.drawString(self.x,self.h-top-9,ylabel)
+        for value in yticks:
+            c.setStrokeColor(HexColor("#D6E0E1"))
+            c.setLineWidth(.35)
+            c.line(x0,yy(value),x1,yy(value))
+            c.drawRightString(x0-7,yy(value)-3,str(value))
+        group_width=(x1-x0)/len(groups)
+        bar_width=group_width/(len(series)+1)
+        for group_index,group in enumerate(groups):
+            center=x0+(group_index+.5)*group_width
+            c.drawCentredString(center,y0-14,group)
+            for series_index,(label,values,color) in enumerate(series):
+                left=center+(series_index-(len(series)-1)/2)*bar_width-bar_width*.39
+                c.setFillColor(HexColor(color))
+                c.rect(left,y0,bar_width*.78,yy(values[group_index])-y0,stroke=0,fill=1)
+        legend_x=x0+54
+        for label,values,color in series:
+            c.setFillColor(HexColor(color))
+            c.rect(legend_x,self.h-top-12,12,5,stroke=0,fill=1)
+            c.setFillColor(HexColor("#45616A"))
+            c.drawString(legend_x+16,self.h-top-14,label)
+            legend_x+=pdfmetrics.stringWidth(label,"CJK",8.5)+39
+
+    def image(self,path,top,height):
+        image=ImageReader(str(path))
+        iw,ih=image.getSize()
+        width=min(self.width,height*iw/ih)
+        actual_height=width*ih/iw
+        left=self.x+(self.width-width)/2
+        self.c.drawImage(image,left,self.h-top-actual_height,width,actual_height,
+                         preserveAspectRatio=True,mask="auto")
+        return top+actual_height
+
     def end(self):
         c=self.c
         c.setStrokeColor(HexColor("#D4E3E2"))
@@ -107,15 +160,15 @@ class Report:
         c.setFillColor(HexColor("#536C75"))
         c.setFont("CJK",8)
         c.drawString(self.x,31,"二维五地标模拟  ·  距离以环境坐标单位表示")
-        c.drawRightString(self.w-self.x,31,"%d / 5"%self.page)
+        c.drawRightString(self.w-self.x,31,"%d / %d"%(self.page,self.total_pages))
         c.showPage()
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pdf",type=Path,default=Path("RSC_protocol_report.pdf"))
-    parser.add_argument("--font",default="C:/Windows/Fonts/Deng.ttf")
-    parser.add_argument("--bold-font",default="C:/Windows/Fonts/Dengb.ttf")
+    parser.add_argument("--font",default="C:/Windows/Fonts/msyh.ttc")
+    parser.add_argument("--bold-font",default="C:/Windows/Fonts/msyhbd.ttc")
     a=parser.parse_args()
     for name,path in (("CJK",a.font),("CJKbold",a.bold_font)):
         pdfmetrics.registerFont(TTFont(name,path))
@@ -132,22 +185,34 @@ def main():
     times={(r["condition"],r["model"],r["endpoint"]):r for r in records(strict/"time_to_stability.csv")}
     protocol=json.loads((strict/"protocol.json").read_text(encoding="utf-8"))
     eff=records(strict/"paired_effects.csv")
+    representation=base/"representation_analysis"
+    pose=base/"pose_ablation"
+    rep_summary={(r["variable"],int(r["frame"])):float(r["mean"])
+                 for r in records(representation/"summary.csv")}
+    recurrent={(r["condition"],int(r["hidden_frame"])):float(r["mean_error"])
+               for r in records(representation/"recurrent_intervention_summary.csv")}
+    ablation={r["condition"]:float(r["mean_error"])
+              for r in records(representation/"ablation_summary.csv")}
+    update={(r["metric"],int(r["frame"])):float(r["mean"])
+            for r in records(representation/"update_trajectory_summary.csv")}
+    pose_summary={(r["condition"],r["model"]):float(r["mean_error"])
+                  for r in records(pose/"summary.csv")}
     def ci(prefix):
         row=next(r for r in eff if r["contrast"]==prefix)
         return "%.3f，95%% 区间 [%.3f, %.3f]"%tuple(float(row[k]) for k in ("difference","ci025","ci975"))
     rep=Report(a.pdf)
-    rep.begin("研究方法","视角、遮挡与新证据如何影响地标记忆","三项配对模拟实验  |  5 个地标  ·  120° 水平视野  ·  每种条件 512 条测试轨迹")
-    rep.heading("研究问题与神经科学背景",165)
-    rep.text("小鼠压后皮层（RSC）中的地标表征与视觉、运动和空间信息的整合有关 [1]。啮齿动物记录也提示 RSC 编码身体与环境参照系的组合 [2]。本项目用可控的坐标估计任务检验三种计算功能：转身时定位、看不见时保持、地标移位后更新。",195)
-    rep.heading("观察者、地标和网络分别知道什么",273)
-    rep.text("每条轨迹含五个身份已知的地标。观察者可原地转身，也可前后、侧向移动。地标相对头向处于左右各 60° 内且未被遮挡时，才输出带高斯噪声的身体坐标（每轴标准差 0.04）。不可见时，身体坐标和可见标记均为零。环境向编码器直接提供自身位置以及朝向的正弦和余弦。",302)
-    rep.text("单帧网络用两个 64 单元隐藏层预测地标的环境坐标。去朝向对照保留同样的网络尺寸和自身位置输入。GRU 接收可见标记和可见时的单帧坐标估计，隐藏层为 48 维；五个地标共享权重，各有独立记忆。目标真值只参与训练监督与测试评分。",381)
-    rep.heading("如何避免把同一条轨迹算作多次独立实验",460)
-    rep.text("本次评估使用随项目提供的权重。训练、验证分别使用 1,024、384 条模拟轨迹，由验证误差选择权重。三个初始化（7、19、43）在同一批配对测试场景上评估。实验一、二、三的数据种子分别为 303、304、305。测试时冻结所有权重，试次内仅更新隐藏状态。",489)
-    rep.text("全文的定位误差是预测与真实二维坐标间的欧氏距离。先在每个模型种子内对轨迹取均值，再对三个种子等权平均。差值区间先平均同一轨迹的三个种子，再配对重抽 512 条轨迹 4,000 次；区间反映测试场景抽样差异。",558)
-    rep.heading("研究依据",644)
-    rep.text("[1] Fischer LF, Mojica Soto-Albors R, Buck F, Harnett MT. Representation of visual landmarks in retrosplenial cortex. eLife, 2020, 9, e51458. DOI 10.7554/eLife.51458.",673,9.4,15)
-    rep.text("[2] Alexander AS, Nitz DA. Retrosplenial cortex maps the conjunction of internal and external spaces. Nature Neuroscience, 2015, 18, 1143–1151. DOI 10.1038/nn.4058.",713,9.4,15)
+    rep.begin("研究方法","视角、遮挡与新证据对地标空间记忆的影响","三项配对行为实验  |  循环神经网络模拟  |  每种条件 512 条测试轨迹")
+    rep.heading("项目背景",165)
+    rep.text("压后皮层（RSC）参与空间认知、导航和记忆，并与海马等空间认知区域存在联系。导航时，个体需要把当前视觉地标、自身朝向与运动信息、过去形成的环境记忆结合起来。RSC 地标表征与视觉、运动和空间信息整合有关 [1]，神经记录也提示它编码身体参照系与环境参照系的组合 [2]。",195,10.5,16)
+    rep.heading("研究目的与核心问题",286)
+    rep.text("本项目建立一个受 RSC 空间信息整合功能启发的人工神经网络，研究身体参照系中的视觉地标怎样转换为环境坐标，以及视觉输入中断或地标位置改变时，空间表征怎样保持和更新。三个实验依次检验视角变化、地标遮挡和新证据更新；补充分析再检查隐藏状态与位姿输入的作用。",316,10.5,16)
+    rep.heading("观察者、地标和网络分别知道什么",410)
+    rep.text("每条轨迹生成五个身份已知的地标。观察者可原地转身，也可前后、侧向移动。地标处于左右各 60° 的视野内且未被遮挡时，才输出带高斯噪声的身体坐标（每轴标准差 0.04）；不可见时，身体坐标和可见标记均为零。",440,10.3,15.5)
+    rep.text("单帧网络根据身体坐标、自身位置和朝向预测地标环境坐标。GRU 接收可见标记和可见时的单帧估计，48 维隐藏状态保存历史信息；五个地标共享权重，各有独立记忆。目标真值只参与训练监督与测试评分。",513,10.3,15.5)
+    rep.heading("训练、测试和统计",591)
+    rep.text("训练和验证分别使用 1,024、384 条轨迹。三个初始化（7、19、43）在同一批配对测试场景上评估，测试时冻结权重。每种条件包含 512 条轨迹；定位误差为预测与真实二维坐标间的欧氏距离。差值区间对配对轨迹重抽 4,000 次。模型是计算层面的简化，不代表真实 RSC 神经回路的完整复刻。",621,10.2,15.2)
+    rep.text("[1] Fischer et al. Representation of visual landmarks in retrosplenial cortex. eLife, 2020, e51458.",733,8.3,12)
+    rep.text("[2] Alexander & Nitz. Retrosplenial cortex maps the conjunction of internal and external spaces. Nature Neuroscience, 2015.",754,8.3,12)
     rep.end()
 
     rep.begin("实验一","转身后能否把地标放回同一处","同一场景中保持地标不动。原地旋转是主条件，边走边转用于检验移动时的表现。")
@@ -218,8 +283,84 @@ def main():
     rep.heading("训练中有多少次机会学习位置更新",525)
     ct=protocol["training_counts"]
     rep.text("训练集中，移位后重新见到目标的轨迹通道只有 %d 条。移位后可监督的地标帧为 %s / %s（%.2f%%）。这一分布与模型偏向保留旧位置的表现相符。若要证明训练分布是原因，需要单独操纵移位训练比例。较长证据序列的总长度达到 50 帧，超过原训练长度 32 帧，属于外推。" % (ct["moved_then_seen_tracks"],format(ct["supervised_after_move"],","),format(ct["supervised"],","),100*ct["supervised_after_move"]/ct["supervised"]),555)
-    rep.heading("对三项研究预期的回答",658)
-    rep.text("一，朝向线索明显改善定位，稳定性结论取决于运动条件和指标。二，历史记忆在地标不可见时有效保持位置。三，新证据可以修正估计，但现有 GRU 不能在多数移位试次中可靠保持新位置。这些结论限于已知自身位姿和地标身份的模拟观察者；本研究没有拟合神经元记录。",688)
+    rep.heading("综合回答",658)
+    rep.text("方向锚点建立世界坐标基准，自身运动可以在短轨迹中维持坐标转换；循环状态保存不可见地标的位置，位置子空间受损会持续破坏后续记忆；新证据能够更新旧位置，更新过程渐进且会在再次遮挡后衰减。模型说明这些计算可以由人工循环网络实现，尚不能证明真实 RSC 使用相同的神经编码。",688)
+    rep.end()
+
+    rep.begin("讨论实验一","模型是否依赖每一帧的绝对位姿？","问题来源：模型持续获得世界位置和朝向，可能把坐标转换任务变得过于简单。")
+    rep.heading("分析方法",155)
+    rep.text("比较三种输入：模型每帧获得完整位姿；第二种只在第 1 帧获得初始方向，之后依靠前进、侧移和转向动作；第三种连初始方向也不提供。",185)
+    pose_models=["full_pose","initial_heading_anchor","no_absolute_pose"]
+    pose_labels=["完整位姿","初始方向 + 自身运动","完全无绝对位姿"]
+    pose_colors=["#315e91","#007e71","#b94f45"]
+    pose_conditions=["rotation","walk","lasting","update"]
+    pose_series=[(label,[pose_summary[c,key] for c in pose_conditions],color)
+                 for key,label,color in zip(pose_models,pose_labels,pose_colors)]
+    rep.bars(253,205,["原地旋转","行走转向","长遮挡","A→B 更新"],pose_series,
+             [0,0.4,0.8,1.2,1.6],"世界坐标误差")
+    rep.heading("分析结果",474)
+    rep.table(506,["模型","原地旋转","行走转向","长遮挡","A→B 更新"],
+              [[label]+["%.3f"%pose_summary[c,key] for c in pose_conditions]
+               for key,label in zip(pose_models,pose_labels)],widths=[153,88,91,88,93],rowh=24)
+    rep.heading("结论",622)
+    rep.text("模型不需要每一帧都知道绝对位姿。一次初始方向配合自身运动，已经能完成旋转、行走和长遮挡任务；完全没有初始方向时，地图在世界坐标系中的旋转方向无法确定。A→B 更新仍明显弱于完整位姿模型。",652)
+    rep.text("连续绝对位姿可以取消，初始方向基准仍然必要；位置更新比维持静态地标更困难。",724,9.7,15,"#526A72")
+    rep.end()
+
+    rep.begin("讨论实验二","模型是真的记住了地标位置吗？","问题来源：实验只能看到遮挡时输出仍然准确，无法确认内部是否保存了位置记忆。")
+    rep.heading("分析方法",155)
+    rep.text("先用独立场景训练一个简单读取器，检查遮挡后能否从 GRU 隐藏状态读出地标位置；再删除位置相关状态，观察当前输出和之后 26 帧记忆是否受损。随机删除同样数量的状态方向作为对照。",185)
+    rep.heading("分析结果",262)
+    rep.table(294,["检查","结果","说明"],
+              [["遮挡期地标位置","决定系数 %.3f"%rep_summary["world",32],"位置仍可线性读取"],
+               ["地标身份负对照","准确率 %.1f%%"%(100*rep_summary["identity",32]),"接近五分类随机水平"],
+               ["正常坐标输出","误差 %.3f"%ablation["normal"],"未干预基线"],
+               ["删除位置读出子空间","误差 %.3f"%ablation["position_subspace_removed"],"当前输出显著受损"]],
+              widths=[145,125,243],rowh=24)
+    ks=list(range(1,27))
+    recurrent_lines=[("正常状态",[recurrent["normal",k] for k in ks],"#315e91"),
+                     ("删除位置状态",[recurrent["position_state_removed",k] for k in ks],"#b94f45"),
+                     ("随机删除状态",[recurrent["random_state_removed",k] for k in ks],"#8b8b8b")]
+    rep.plot(430,180,ks,recurrent_lines,[0,0.25,0.5,0.75,1],"干预后的遮挡帧","平均位置误差",[1,5,10,15,20,26])
+    rep.heading("结论",650)
+    rep.text("GRU 确实把地标位置保存在循环状态中。删除位置状态后，首个遮挡帧误差从 %.3f 升至 %.3f；第 26 帧仍为 %.3f。没有新视觉证据时，模型无法自行恢复这段位置记忆。"%(recurrent["normal",1],recurrent["position_state_removed",1],recurrent["position_state_removed",26]),680)
+    rep.end()
+
+    rep.begin("讨论实验三","模型怎样把旧位置 A 更新为新位置 B？","问题来源：实验只显示最终误差下降，没有说明更新从何时开始、完成多少、能保持多久。")
+    rep.heading("分析方法",155)
+    rep.text("移动与静止条件在前 10 帧完全相同。第 11–15 帧中，移动条件看到 B，静止条件继续看到 A。更新比例按输出在 A→B 方向上的投影计算：0 表示仍在 A，1 表示到达 B。",185)
+    ks=list(range(1,33))
+    lines=[("移动条件",[update["moved_progress",k] for k in ks],"#128276"),
+           ("静止对照",[update["static_progress",k] for k in ks],"#9A6A25")]
+    rep.plot(268,190,ks,lines,[0,0.25,0.5,0.75,1],"整条轨迹的帧号","从 A 到 B 的更新比例",[1,6,10,15,23,32])
+    rep.heading("分析结果",468)
+    frames=[10,11,15,23,32]
+    labels=["新证据前","第 1 次看到 B","第 5 次看到 B","再遮挡第 8 帧","长期遮挡末帧"]
+    rep.table(500,["阶段","隐藏状态距离","移动条件更新","静止条件更新"],
+              [[label,"%.3f"%update["hidden_divergence",frame],"%.3f"%update["moved_progress",frame],"%.3f"%update["static_progress",frame]]
+               for frame,label in zip(frames,labels)],widths=[165,116,116,116],rowh=24)
+    rep.heading("结论",650)
+    rep.text("新证据会逐步修改旧记忆：第一次看到 B 后更新 %.1f%%，连续看 5 次后达到 %.1f%%；再次遮挡后回落，到第 32 帧只保留 %.1f%%。更新没有完成，而且缺少视觉支持后会衰减。"%(100*update["moved_progress",11],100*update["moved_progress",15],100*update["moved_progress",32]),680)
+    rep.end()
+
+    rep.begin("总的结论","模型怎样建立、保持和更新地标空间记忆","三个主实验给出行为结果，补充分析解释内部状态和信息条件。")
+    rep.heading("三个主实验回答了什么",165)
+    rep.table(197,["问题","主要结果","结论"],
+              [["视角变化","含朝向模型定位更准","朝向支持身体坐标到环境坐标的转换"],
+               ["地标遮挡","GRU 在短遮挡和持续缺失中误差较低","历史状态可以维持不可见地标的位置"],
+               ["新证据更新","连续观察 B 后误差下降，再遮挡后回升","模型能更新旧记忆，保持新位置仍然困难"]],
+              widths=[112,178,223],rowh=30)
+    rep.heading("补充问题带来了什么解释",340)
+    rep.table(372,["补充问题","结果","解释"],
+              [["隐藏状态保存什么","遮挡期位置决定系数约 0.49","地标位置在遮挡期间仍可读取"],
+               ["位置状态是否有作用","循环干预 26 帧后误差仍为 0.836","位置子空间持续影响后续记忆"],
+               ["更新怎样发生","第 1 次看到 B 更新 45.6%，第 5 次为 69.9%","更新渐进，并在再次遮挡后衰减"],
+               ["持续绝对位姿是否必需","初始方向加自身运动接近完整位姿","短轨迹可依靠方向锚点和动作积分"]],
+              widths=[135,185,193],rowh=30)
+    rep.heading("综合计算解释",548)
+    rep.text("初始方向为世界坐标提供基准，自身运动帮助观察者在移动过程中维持坐标转换。可见地标把当前位置写入循环状态；视觉输入消失后，位置相关状态继续支持定位。地标移动并重新出现时，新证据推动隐藏状态离开旧位置，但更新幅度有限，撤去视觉后还会逐渐回落。",579)
+    rep.heading("结论边界",676)
+    rep.text("这些结果说明人工循环网络可以实现坐标转换、遮挡记忆和新证据更新，也揭示了更新不足与长期衰减。模型使用二维合成环境、无噪声自身运动和已知地标身份，没有拟合真实神经活动，因此只能提供受 RSC 功能启发的计算解释，不能证明真实 RSC 采用相同机制。",707)
     rep.end()
     rep.c.save()
 
