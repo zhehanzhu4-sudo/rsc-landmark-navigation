@@ -6,7 +6,7 @@
 
 我们在二维五地标环境中，以压后皮层（retrosplenial cortex，RSC）对视觉地标和空间参照系的整合为研究动机，用单帧神经网络和门控循环单元（GRU）分别测试定位、保持和更新。**朝向信息改善了定位，GRU 有助于在遮挡时保持位置，但在地标移位后，直接保留最近一次观测比 GRU 更准确。**
 
-[实验报告](RSC_protocol_report.pdf) · [主实验汇总](results_fov5/summary.csv) · [配对差值与区间](results_fov5/strict_protocol/paired_effects.csv)
+[九页实验报告](RSC_protocol_report.pdf) · [主实验汇总](results_fov5/summary.csv) · [配对差值与区间](results_fov5/strict_protocol/paired_effects.csv)
 
 ![原地旋转的定位与离散度、持续遮挡误差、移位后再遮挡误差](results_fov5/experiments.png)
 
@@ -216,7 +216,7 @@ python demo.py --interactive
 
 静态模式生成示意图和逐帧 CSV。交互模式需要本地图形界面，W/S 前后移动，A/D 侧移，左右方向键旋转，R 复位，Esc 关闭。
 
- PDF 可直接查看。重新生成时需要 ReportLab 和支持中文的 TrueType 字体。下例的两个文件名应替换成本机字体路径。若报告采用了不同实验配置，请同时复核脚本中的固定条件与结论。
+九页 PDF 可直接查看。重新生成时需要 ReportLab 和支持中文的 TrueType 字体。下例的两个文件名应替换成本机字体路径。若报告采用了不同实验配置，请同时复核脚本中的固定条件与结论。
 
 ```bash
 python -m pip install reportlab
