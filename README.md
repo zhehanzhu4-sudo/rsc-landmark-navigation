@@ -6,7 +6,7 @@
 
 我们在二维五地标环境中，以压后皮层（retrosplenial cortex，RSC）对视觉地标和空间参照系的整合为研究动机，用单帧神经网络和门控循环单元（GRU）分别测试定位、保持和更新。**朝向信息改善了定位，GRU 有助于在遮挡时保持位置，但在地标移位后，直接保留最近一次观测比 GRU 更准确。**
 
-[九页实验报告](RSC_protocol_report.pdf) · [主实验汇总](results_fov5/summary.csv) · [配对差值与区间](results_fov5/strict_protocol/paired_effects.csv)
+[实验报告《地标位置的编码、保持与更新》](RSC_protocol_report.pdf) · [主实验汇总](results_fov5/summary.csv) · [配对差值与区间](results_fov5/strict_protocol/paired_effects.csv)
 
 ![原地旋转的定位与离散度、持续遮挡误差、移位后再遮挡误差](results_fov5/experiments.png)
 
@@ -200,7 +200,7 @@ GRU 能修正旧估计，但不及直接保存最近的可见坐标。同样五�
 | `evaluate.py`、`strict_protocol.py` | 主实验汇总、扩展扫描、分组分析、配对比较 |
 | `verify_results.py`、`verify_strict.py` | 核对逐试次统计、达标判据、分组和序列重放 |
 | `run_protocol.py` | 从三组权重完整复现的推荐入口 |
-| `demo.py`、`protocol_report.py`、`build_report.py` | 演示、正式报告生成、另一版排版脚本 |
+| `demo.py`、`protocol_report.py`、`build_report.py` | 交互演示和五地标实验的两种报告排版脚本 |
 | `results_fov5/seed_*/` | 权重 models.pt 和训练日志 training.csv |
 | `results_fov5/experiment*/` | 每个实验的配置 run.json、分种子表、汇总表、逐试次 NPZ 和图 |
 | `results_fov5/strict_protocol/` | 证据扫描、首次达标、配对差值、分地标、分视角、示例预测与协议配置 |
@@ -216,7 +216,9 @@ python demo.py --interactive
 
 静态模式生成示意图和逐帧 CSV。交互模式需要本地图形界面，W/S 前后移动，A/D 侧移，左右方向键旋转，R 复位，Esc 关闭。
 
-九页 PDF 可直接查看。重新生成时需要 ReportLab 和支持中文的 TrueType 字体。下例的两个文件名应替换成本机字体路径。若报告采用了不同实验配置，请同时复核脚本中的固定条件与结论。
+[八页实验报告](RSC_protocol_report.pdf) 汇总了五地标实验、记忆机制分析和八地标实验。
+
+以下命令仅生成五地标实验的报告，输出为 `rebuilt_report.pdf`。运行时需要 ReportLab 和支持中文的 TrueType 字体，请将示例中的两个字体文件名替换为本机路径。
 
 ```bash
 python -m pip install reportlab
